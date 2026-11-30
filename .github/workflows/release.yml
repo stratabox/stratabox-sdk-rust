@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  publish:
+    name: Publish to crates.io
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run unit & mock integration tests
+        run: cargo test
+
+      - name: Check if version is already published on crates.io
+        id: check
+        run: |
+          CRATE_VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['package']['version'])")
+          echo "Checking crates.io for stratabox-sdk@${CRATE_VERSION}..."
+          if RESPONSE=$(curl -fsSL -H "User-Agent: stratabox-ci" https://crates.io/api/v1/crates/stratabox-sdk 2>/dev/null); then
+            ALREADY=$(RESPONSE="$RESPONSE" CRATE_VERSION="$CRATE_VERSION" python3 -c "import json, os; data = json.loads(os.environ['RESPONSE']); print('true' if any(v.get('num') == os.environ['CRATE_VERSION'] for v in data.get('versions', [])) else 'false')")
+          else
+            ALREADY="false"
+          fi
+          echo "already_published=${ALREADY}" >> "$GITHUB_OUTPUT"
+          if [ "${ALREADY}" = "true" ]; then
+            echo "stratabox-sdk@${CRATE_VERSION} is already published on crates.io; skipping publish."
+          fi
+
+      - name: Authenticate with crates.io (OIDC Trusted Publishing)
+        if: steps.check.outputs.already_published != 'true'
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+
+      - name: Publish to crates.io
+        if: steps.check.outputs.already_published != 'true'
+        run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

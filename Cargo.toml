@@ -1,0 +1,32 @@
+[package]
+name = "stratabox-sdk"
+version = "0.1.1"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["veralbor <openstrata@gmail.com>"]
+description = "Official async Rust SDK for StrataBox — high-density composable elastic sandboxes (Container, MicroVM, FullVM, FnCall)"
+repository = "https://github.com/stratabox/stratabox-sdk-rust"
+documentation = "https://docs.rs/stratabox-sdk"
+readme = "README.md"
+keywords = ["stratabox", "sandbox", "sdk", "microvm", "ai-agents"]
+categories = ["api-bindings", "asynchronous", "virtualization"]
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip", "stream"] }
+tokio = { version = "1", features = ["rt", "sync", "time", "fs", "io-util", "process", "net"] }
+bytes = "1"
+futures-core = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+base64 = "0.22"
+tar = "0.4"
+flate2 = "1"
+rand = "0.8"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+tempfile = "3"
